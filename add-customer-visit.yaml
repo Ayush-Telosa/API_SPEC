@@ -1,0 +1,147 @@
+openapi: 3.0.4
+info:
+  title: Telosa - Add Customer Visit 1.0
+  description: |-
+    This is the Telosa Add Customer Service / Visit feature to capture and record a particular service availed by the customer.
+    This API will add the customer service record to Telosa DB as and when the service is availed by the end customer.
+  version: 1.0.0
+servers:
+  - url: https://{{telosa-server}}/api
+tags:
+  - name: Add Customer Visit
+    description: Add Customer Visit API
+paths:
+  /add-visit:
+    post:
+      tags:
+        - Add Customer Visit
+      summary: |-
+        Record the visit of a Customer to avail of a service at the business location. The customer details here are assumed to have been validated by the business, and hence no OTP or verification code is sent to them. Please do NOT send invalid or dummy values. It will result in blacklisting of the business communication channels.
+      description: |-
+        Creates a new visit entry for a customer who has availed a service at the business location.
+          Additionally, this API triggers a feedback request associated with that specific visit.
+
+          **Note:** Currently, only WhatsApp is supported as the communication channel for feedback.
+      operationId: addCustomerVisit
+      requestBody:
+        description: Create a new visit in the customer service
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitRequestBody'
+        required: true
+      responses:
+        '201':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitResponseBody'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+        - name: Authorization
+          in: header
+          description: 'Bearer token for API-KEY. Format: "Bearer ${API_KEY}"'
+          required: true
+          schema:
+            type: string
+        - name: X-API-Version
+          in: header
+          description: API version. Defaults to 1.0.0 if not specified.
+          required: false
+          schema:
+            type: string
+            default: "1.0.0"
+components:
+  schemas:
+    VisitRequestBody:
+      type: object
+      properties:
+        firstName:
+          type: string
+          description: The first name of the customer. This should be a valid string containing only alphabetic characters. Avoid using placeholder or dummy values.
+        lastName:
+          type: string
+          description: The  last name or surname of the customer. This should also be a valid string and must not contain special characters or numbers.
+        modeOfCommunication:
+          type: string
+          description: "If not provided the value defaults to 'WhatsApp'"
+          enum:
+            - "WhatsApp"
+          example: "WhatsApp"
+        whatsAppNumber:
+          type: string
+        description:
+          type: string
+          description: "WhatsApp phone number with country code. Accepts various formats including +91-9876543210, +919876543210, 9876543210, or 09876543210."
+          example: "+91-9876543210"
+        email:
+          type: string
+          format: email
+          description: "Field becomes mandatory if modeOfCommunication is Email"
+        serviceProviderName:
+          type: string
+          description: This is the name of the service provider who provided service to the customer.
+        serviceTaken:
+          type: string
+          description: "This is the name of the service availed by the customer. Please note that this service must be preregistered in the Telosa Account."
+      required:
+        - firstName
+        - lastName
+        - countryCode
+        - whatsAppNumber
+        - serviceTaken
+
+    VisitResponseBody:
+      type: object
+      properties:
+        serviceTaken:
+          type: string
+          description: "This is the name of the service availed by the customer. Please note that this service must be preregistered in the Telosa Account."
+        modeOfCommunication:
+          type: string
+          description: "If not provided the value defaults to 'WhatsApp'"
+          enum:
+            - "WhatsApp"
+        visit_date_time:
+          type: string
+          format: date-time
+          description: |-
+            Date and time when the visit took place/service was availed.
+            Format: ISO 8601 date-time string (yyyy-MM-dd'T'HH:mm:ss or yyyy-MM-dd'T'HH:mm:ss.SSS with optional timezone offset). If no timezone/offset is specified, India Standard Time (IST, UTC+05:30) is assumed. Examples: '2024-10-09T14:30:00+05:30', '2024-10-09T14:30:00.123+05:30', '2024-10-09T14:30:00' (assumes IST)
+      required:
+        - serviceTaken
+        - modeOfCommunication
+        - visit_date_time
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          example: "400"
+        message:
+          type: string
